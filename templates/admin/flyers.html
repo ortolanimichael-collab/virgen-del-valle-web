@@ -2,8 +2,9 @@
 {% block titulo %}Flyers{% endblock %}
 {% block c %}
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<style>.xpk{border:1px solid #e6d3dc;border-radius:12px;padding:10px 12px 2px;margin:0 0 10px;background:#fdf7fa}.xpk .xcab{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.xpk .xcab b{font-size:.9rem}.xpk .xdel{border:0;background:none;color:#a53f6e;cursor:pointer;font-size:.9rem}</style>
 <h1>Generador de flyers</h1>
-<p class="muted small">Elegí una salida cargada y el flyer se arma solo con la foto, la fecha, el precio y el estado. O tocá «Desde cero» para armar uno a mano con tus datos y tu foto, aunque el viaje no esté cargado en la web. Descargalo y subilo a Instagram o Facebook.</p>
+<p class="muted small">Elegí una salida cargada y el flyer se arma solo con la foto, la fecha, el precio y el estado. O tocá «Desde cero» para armar uno a mano con tus datos y tu foto, aunque el viaje no esté cargado en la web, y sumar varios paquetes en un mismo flyer. Descargalo y subilo a Instagram o Facebook.</p>
 <div class="g2" style="align-items:start">
   <div class="card">
     <div class="row" style="gap:8px;margin-bottom:12px">
@@ -18,12 +19,15 @@
     <div id="bMan" style="display:none">
       <div class="campo"><label>Empresa (colores y logo)</label><select id="m_emp" style="width:100%"><option value="vdv">Virgen del Valle</option><option value="trekia">Trekia</option><option value="aula">Aula Viajera</option></select></div>
       <div class="campo"><label>Foto de fondo</label><input id="m_foto" type="file" accept="image/*" style="width:100%"><span class="small muted" id="m_fotoInfo">Si no elegís foto, queda el fondo de color.</span></div>
-      <div class="campo"><label>Línea de arriba (chica)</label><input id="m_lugar" maxlength="50" style="width:100%" placeholder="Ej: Salida grupal · Bus semi cama"></div>
-      <div class="campo"><label>Destino (título grande)</label><input id="m_destino" maxlength="70" style="width:100%" placeholder="Ej: Carnaval en Gualeguaychú"></div>
+      <div class="campo"><label id="m_lugarLbl">Línea de arriba (chica)</label><input id="m_lugar" maxlength="50" style="width:100%" placeholder="Ej: Salida grupal · Bus semi cama"></div>
+      <div class="campo"><label id="m_destLbl">Destino (título grande)</label><input id="m_destino" maxlength="70" style="width:100%" placeholder="Ej: Carnaval en Gualeguaychú"></div>
+      <div id="m_extras"></div>
+      <div style="margin:-4px 0 12px"><button class="btn sec chico" id="m_add" type="button">+ Agregar otro paquete al flyer</button>
+        <div class="small muted" style="margin-top:4px">Para un flyer con varios viajes juntos. Cada paquete lleva su destino, fecha y precio.</div></div>
       <div class="campo"><label>Fecha</label><input id="m_dia" maxlength="40" style="width:100%" placeholder="Ej: 5 al 8 de febrero"></div>
       <div class="g2" style="gap:10px">
         <div class="campo"><label>Precio</label><input id="m_precio" maxlength="30" style="width:100%" placeholder="Ej: $435.000"></div>
-        <div class="campo"><label>Al lado del precio</label><input id="m_nota" maxlength="40" style="width:100%" placeholder="Ej: precio final"></div>
+        <div class="campo"><label id="m_notaLbl">Al lado del precio</label><input id="m_nota" maxlength="40" style="width:100%" placeholder="Ej: precio final"></div>
       </div>
       <div class="campo"><label>Cartel de arriba</label><select id="m_estado" style="width:100%"><option value="">Ninguno</option><option value="preventa">Preventa</option><option value="ultimos">Últimos cupos</option><option value="agotado">Agotado</option><option value="nuevo">¡Nuevo!</option><option value="promo">Promo</option></select></div>
     </div>
@@ -49,8 +53,27 @@ var EST={ultimos:'ÚLTIMOS CUPOS',agotado:'AGOTADO',preventa:'PREVENTA',nuevo:'�
 function val(i){return $(i).value.trim()}
 function actual(){
   if(modo==='sal')return S[+$('sal').value];
-  return {empresa:$('m_emp').value,img:fotoMan,lugar:val('m_lugar'),destino:val('m_destino')||'Tu próximo viaje',dia:val('m_dia'),precio:val('m_precio'),nota:val('m_nota'),estado:$('m_estado').value};
+  var paq=[{destino:val('m_destino')||'Tu próximo viaje',dia:val('m_dia'),precio:val('m_precio')}].concat(extras());
+  return {empresa:$('m_emp').value,img:fotoMan,lugar:val('m_lugar'),destino:val('m_destino')||'Tu próximo viaje',dia:val('m_dia'),precio:val('m_precio'),nota:val('m_nota'),estado:$('m_estado').value,paquetes:paq};
 }
+/* ---- varios paquetes en un mismo flyer ---- */
+var MAXP=6;
+function extras(){return Array.prototype.map.call(document.querySelectorAll('#m_extras .xpk'),function(el){var q=function(c){return el.querySelector(c).value.trim()};return {destino:q('.xd'),dia:q('.xf'),precio:q('.xp')}}).filter(function(x){return x.destino})}
+function renumerar(){var bs=document.querySelectorAll('#m_extras .xpk');Array.prototype.forEach.call(bs,function(el,i){el.querySelector('b').textContent='Paquete '+(i+2)});
+  $('m_destLbl').textContent=bs.length?'Paquete 1 · Destino':'Destino (título grande)';
+  $('m_lugarLbl').textContent=bs.length?'Título del flyer (ej: Carnavales 2027)':'Línea de arriba (chica)';
+  $('m_notaLbl').textContent=bs.length?'Nota abajo (ej: precios finales por persona)':'Al lado del precio';
+  $('m_add').style.display=bs.length>=MAXP-1?'none':'';}
+function agregarPaquete(){
+  if(document.querySelectorAll('#m_extras .xpk').length>=MAXP-1)return;
+  var d=document.createElement('div');d.className='xpk';
+  d.innerHTML='<div class="xcab"><b></b><button type="button" class="xdel">✕ Quitar</button></div>'+
+    '<div class="campo"><label>Destino</label><input class="xd" maxlength="60" style="width:100%" placeholder="Ej: Carnaval Norteño · Jujuy"></div>'+
+    '<div class="g2" style="gap:10px"><div class="campo"><label>Fecha</label><input class="xf" maxlength="40" style="width:100%" placeholder="Ej: 5 de febrero"></div>'+
+    '<div class="campo"><label>Precio</label><input class="xp" maxlength="30" style="width:100%" placeholder="Ej: $710.000"></div></div>';
+  d.querySelector('.xdel').addEventListener('click',function(){d.remove();renumerar();dibujar()});
+  Array.prototype.forEach.call(d.querySelectorAll('input'),function(i){i.addEventListener('input',luego)});
+  $('m_extras').appendChild(d);renumerar();d.querySelector('.xd').focus();dibujar()}
 function ponerModo(m){modo=m;$('bSal').style.display=m==='sal'?'':'none';$('bMan').style.display=m==='man'?'':'none';
   $('modoSal').className='btn chico'+(m==='sal'?'':' sec');$('modoMan').className='btn chico'+(m==='man'?'':' sec');dibujar()}
 function copiarSalida(){var s=S[+$('sal').value];$('m_emp').value=T[s.empresa]?s.empresa:'vdv';$('m_lugar').value=s.lugar||'';$('m_destino').value=s.destino||'';$('m_dia').value=s.dia||'';$('m_precio').value=s.precio||'';$('m_nota').value=s.nota||'';$('m_estado').value=EST[s.estado]?s.estado:'';fotoMan=s.img||null;$('m_fotoInfo').textContent=fotoMan?'Usando la foto de la salida. Podés elegir otra.':'Si no elegís foto, queda el fondo de color.';$('m_foto').value=''}
@@ -67,6 +90,7 @@ async function dibujar(){
   var est=EST[s.estado];
   if(est){ctx.font='800 38px "Plus Jakarta Sans",sans-serif';var tw=ctx.measureText(est).width+60;ctx.fillStyle=s.estado==='agotado'?'#c0392b':th.b;rr(W-M-tw,M,tw,74,37);ctx.fill();ctx.fillStyle='#fff';ctx.textBaseline='middle';ctx.textAlign='center';ctx.fillText(est,W-M-tw/2,M+39);ctx.textAlign='left'}
   ctx.textBaseline='alphabetic';
+  if(modo==='man'&&s.paquetes&&s.paquetes.length>1){dibujarVarios(s,th,W,H,M,est);return}
   var yb=H-M-130, ex=$('extra').value.trim();
   if(ex){ctx.font='700 40px "Plus Jakarta Sans",sans-serif';ctx.fillStyle='#fff';ctx.fillText(ex,M,yb);yb-=66}
   if(s.precio){ctx.font='800 64px "Plus Jakarta Sans",sans-serif';var pw=ctx.measureText(s.precio).width+70,py=yb-104;ctx.fillStyle=th.b;rr(M,py,pw,104,52);ctx.fill();ctx.fillStyle='#fff';ctx.textBaseline='middle';ctx.fillText(s.precio,M+35,py+54);ctx.textBaseline='alphabetic';
@@ -86,14 +110,62 @@ async function dibujar(){
   if(C.ig)L.push('Seguinos en @'+C.ig);
   $('txt').value=L.join('\n');
 }
+function pie(th,W,H,M){
+  ctx.textAlign='left';ctx.textBaseline='alphabetic';
+  ctx.fillStyle='rgba(255,255,255,.92)';ctx.font='700 40px "Plus Jakarta Sans",sans-serif';
+  ctx.fillText('Consultá por WhatsApp: '+(C.tel||C.wa),M,H-M-48);
+  ctx.font='500 30px "Plus Jakarta Sans",sans-serif';ctx.fillStyle='rgba(255,255,255,.75)';ctx.fillText(th.nombre+(C.legajo?' · '+C.legajo:'')+(C.ig?' · @'+C.ig:''),M,H-M);
+}
+function ajustar(t,peso,fs,min,fam,maxw){ctx.font=peso+' '+fs+'px '+fam;while(ctx.measureText(t).width>maxw&&fs>min){fs-=2;ctx.font=peso+' '+fs+'px '+fam}
+  if(ctx.measureText(t).width>maxw){while(t.length>1&&ctx.measureText(t+'…').width>maxw)t=t.slice(0,-1);t+='…'}ajustar.fs=fs;return t}
+function dibujarVarios(s,th,W,H,M,est){
+  var P=s.paquetes,n=P.length,PF='"Playfair Display",Georgia,serif',JK='"Plus Jakarta Sans",sans-serif';
+  ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(0,0,W,H);
+  var yb=H-M-112, ex=$('extra').value.trim();
+  if(s.nota){ctx.font='500 32px '+JK;ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillText(s.nota,M,yb);yb-=56}
+  if(ex){ctx.font='700 40px '+JK;ctx.fillStyle='#fff';ctx.fillText(ex,M,yb);yb-=64}
+  var arriba=M+(H>1500?200:170), tfs=H>1500?96:(W>1000?82:72);
+  ctx.font='700 '+tfs+'px '+PF;var tl=lineas(s.lugar||'Próximas salidas',W-2*M).slice(0,2), tH=tl.length*tfs*1.08;
+  var gap=H>1500?22:16, disp=yb-arriba-tH-34, rh=Math.max(92,Math.min(H>1500?210:176,(disp-gap*(n-1))/n));
+  var y0=yb-(n*rh+(n-1)*gap)+10;
+  ctx.fillStyle='#fff';ctx.font='700 '+tfs+'px '+PF;tl.forEach(function(t,i){ctx.fillText(t,M,y0-30-(tl.length-1-i)*tfs*1.08)});
+  P.forEach(function(p,i){
+    var y=y0+i*(rh+gap), x=M+44;
+    ctx.fillStyle='rgba(0,0,0,.42)';rr(M,y,W-2*M,rh,26);ctx.fill();
+    ctx.fillStyle=th.b;rr(M,y,12,rh,6);ctx.fill();
+    var lim=W-M-28;
+    if(p.precio){var pf=Math.round(Math.min(48,rh*.3));ctx.font='800 '+pf+'px '+JK;var pw=ctx.measureText(p.precio).width+46,ph=Math.round(pf*1.75),px=W-M-24-pw,py=y+(rh-ph)/2;
+      ctx.fillStyle=th.b;rr(px,py,pw,ph,ph/2);ctx.fill();ctx.fillStyle='#fff';ctx.textBaseline='middle';ctx.textAlign='center';ctx.fillText(p.precio,px+pw/2,py+ph/2+2);ctx.textAlign='left';ctx.textBaseline='alphabetic';lim=px-24}
+    var dfs=Math.round(Math.min(H>1500?60:54,rh*.36)), ffs=Math.round(Math.min(34,rh*.22)), mw=lim-x, ls;
+    ctx.font='700 '+Math.round(dfs*.82)+'px '+PF;
+    if(ctx.measureText(p.destino).width>mw && rh>=dfs*1.6+(p.dia?ffs+10:0)){  /* nombre largo: en dos renglones */
+      dfs=Math.round(Math.min(dfs*.8,(rh-(p.dia?ffs+22:24))/2.1));ctx.font='700 '+dfs+'px '+PF;
+      var cor=p.destino.indexOf(' · ');ls=cor>0?[p.destino.slice(0,cor),p.destino.slice(cor+3)]:lineas(p.destino,mw);
+      if(ls.length>2)ls=[ls[0],ls.slice(1).join(' ')];
+      var mn=dfs;ls=ls.map(function(l){var r=ajustar(l,'700',dfs,22,PF,mw);mn=Math.min(mn,ajustar.fs);return r});dfs=mn;
+    }else{ls=[ajustar(p.destino,'700',dfs,26,PF,mw)];dfs=ajustar.fs}
+    ctx.font='700 '+dfs+'px '+PF;
+    var lhd=dfs*1.08, bloque=ls.length*lhd+(p.dia?ffs+12:0), yt=y+(rh-bloque)/2+dfs*.82;
+    ctx.fillStyle='#fff';ls.forEach(function(l,k){ctx.fillText(l,x,yt+k*lhd)});
+    if(p.dia){ctx.font='800 '+ffs+'px '+JK;ctx.fillStyle=th.b;ctx.fillText(ajustar(p.dia.toUpperCase(),'800',ffs,18,JK,mw),x,yt+(ls.length-1)*lhd+ffs+14)}
+  });
+  pie(th,W,H,M);
+  var L=['✈️ '+(s.lugar||'Próximas salidas'),''];
+  P.forEach(function(p){L.push('📍 '+p.destino+(p.dia?' · 📅 '+p.dia:'')+(p.precio?' · 💰 '+p.precio:''))});
+  if(s.nota)L.push('','('+s.nota+')');
+  if(est)L.push('',(s.estado==='ultimos'||s.estado==='agotado'?'⚠️ ':'🔥 ')+est);
+  L.push('','Reservá tu lugar por WhatsApp 👉 '+(C.tel||C.wa));if(C.ig)L.push('Seguinos en @'+C.ig);
+  $('txt').value=L.join('\n');
+}
 function luego(){clearTimeout(window.__t);window.__t=setTimeout(dibujar,250)}
 ['sal','fmt','m_emp','m_estado'].forEach(function(i){if($(i))$(i).addEventListener('change',dibujar)});
 ['extra','m_lugar','m_destino','m_dia','m_precio','m_nota'].forEach(function(i){$(i).addEventListener('input',luego)});
 $('m_foto').addEventListener('change',function(){var f=this.files[0];if(!f)return;fotoMan=URL.createObjectURL(f);$('m_fotoInfo').textContent='Foto: '+f.name;dibujar()});
 $('modoSal').addEventListener('click',function(){if(!S.length){alert('No hay salidas cargadas: usá «Desde cero».');return}ponerModo('sal')});
 $('modoMan').addEventListener('click',function(){ponerModo('man')});
+$('m_add').addEventListener('click',agregarPaquete);
 if($('editar'))$('editar').addEventListener('click',function(e){e.preventDefault();copiarSalida();ponerModo('man')});
-$('bajar').addEventListener('click',function(){var s=actual();cv.toBlob(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='flyer-'+s.destino.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+$('fmt').value+'.png';a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000)},'image/png')});
+$('bajar').addEventListener('click',function(){var s=actual();cv.toBlob(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='flyer-'+(modo==='man'&&s.paquetes.length>1?'varios-paquetes':s.destino).toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+$('fmt').value+'.png';a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000)},'image/png')});
 $('copiar').addEventListener('click',function(){var b=this;navigator.clipboard.writeText($('txt').value).then(function(){b.textContent='¡Copiado!'},function(){$('txt').select()})});
 ponerModo(modo);
 })();
